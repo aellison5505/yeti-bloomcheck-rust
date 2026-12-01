@@ -1,0 +1,7 @@
+test yeti prod 
+
+docker run --rm --network yeti_prod_network curlimages/curl -s \
+  -X POST http://bloomcheck:8100/check \
+  -H "Content-Type: application/json" \
+  -d '{"observables": ["google.com", "da39a3ee5e6b4b0d3255bfef95601890afd80709"]}'
+
