@@ -1,12 +1,13 @@
 # yeti-bloomcheck-rust
 
 This takes the place of bloomcheck for the Yeti threat intelligence platform.
+To build the file and docker container.
 
 ```bash
-#Build Rust
 Cargo build -r
+```
 
-#Build Docker
+```bash
 Docker build -t Bloomcheck-rest -f Dockerfile
 ```
 
@@ -32,5 +33,3 @@ Converting list and text bloomfilter files to JSON filter run the flowing. Make 
 ```bash
 docker run --rm -v  YETI_BLOOM_FILTERS_DIR:/data localhost/bloomcheck-rust:local --build /data/{Tect File}  /data/{file name}.bloom
 ```
-
-
