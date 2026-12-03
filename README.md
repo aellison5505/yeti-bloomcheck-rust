@@ -1,35 +1,62 @@
-# yeti-bloomcheck-rust
+# Yeti Bloomcheck (Rust)
 
-This takes the place of bloomcheck for the Yeti threat intelligence platform.
-To build the file and docker container.
+A Rust service for checking observables against Bloom filters used by the Yeti
+threat intelligence platform. The service loads `.bloom` files from a
+directory and exposes a `/check` endpoint.
 
-```bash
-Cargo build -r
-```
+## Build
 
-```bash
-Docker build -t Bloomcheck-rest -f Dockerfile
-```
-
-Then change the docker-compose.yaml file in the prod folder of Yeti-Docker.
+Build the release binary and Docker image from the repository root:
 
 ```bash
- bloomcheck:
-    image: localhost/bloomcheck-rust:local
-    entrypoint: ['/app/bloomcheck-rust']
-    environment:
-      - BLOOM_DIR=/bloomfilters
-      - YETI_BLOOM_FILTERS_DIR=/opt/yeti/bloomfilters
-    volumes:
-      - ${YETI_BLOOM_FILTERS_DIR}:/bloomfilters:ro,z
+cargo build --release
+docker build -t localhost/bloomcheck-rust:local .
 ```
 
-Remove the z from the volume if you are not using SELinux. Also, set the enviroment variables to your needs.
+## Run with Yeti Docker
 
----
+In the `prod` directory of Yeti-Docker, configure the `bloomcheck` service in
+`docker-compose.yaml` to use the image and mount the Bloom filter directory:
 
-Converting list and text bloomfilter files to JSON filter run the flowing. Make sure you have write access to local directory.
+```yaml
+bloomcheck:
+  image: localhost/bloomcheck-rust:local
+  environment:
+    BLOOM_DIR: /bloomfilters
+  volumes:
+    - ${YETI_BLOOM_FILTERS_DIR}:/bloomfilters:ro,z
+```
+
+Set `YETI_BLOOM_FILTERS_DIR` in the host environment or the Compose `.env` file
+to the path of the Bloom filter directory on the host. The `:z` volume option
+is for SELinux; remove it on systems that do not use SELinux.
+
+## Build a Bloom filter
+
+The `--build` command converts a text file into a JSON Bloom filter. Each
+non-empty line in the input file is added to the filter. Ensure the mounted
+directory is writable:
 
 ```bash
-docker run --rm -v  YETI_BLOOM_FILTERS_DIR:/data localhost/bloomcheck-rust:local --build /data/{Tect File}  /data/{file name}.bloom
+docker run --rm \
+  -v "${YETI_BLOOM_FILTERS_DIR}:/data" \
+  localhost/bloomcheck-rust:local \
+  --build /data/input.txt /data/output.bloom
 ```
+
+Replace `input.txt` with the source text file and `output.bloom` with the
+desired output filename.
+
+## Check observables
+
+Send a `POST` request to `/check` with a JSON object containing a `values`
+array:
+
+```json
+{
+  "values": ["observable-to-check"]
+}
+```
+
+The response contains only matching values, with the names of the Bloom filters
+that matched each value.
